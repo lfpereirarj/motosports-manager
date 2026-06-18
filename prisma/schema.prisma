@@ -1,0 +1,111 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Season {
+  id               String        @id @default(uuid())
+  name             String
+  category         String
+  totalRaces       Int
+  currentRaceIndex Int           @default(0)
+  createdAt        DateTime      @default(now())
+  teams            Team[]
+  weekends         RaceWeekend[]
+}
+
+model Team {
+  id       String   @id @default(uuid())
+  name     String
+  seasonId String
+  season   Season   @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  drivers  Driver[]
+  cars     Car[]
+}
+
+model Driver {
+  id           String           @id @default(uuid())
+  name         String
+  isReserve    Boolean          @default(false)
+  smoothness   Int
+  adaptability Int
+  teamId       String
+  team         Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  raceData     DriverRaceData[]
+}
+
+model Car {
+  id                    String @id @default(uuid())
+  teamId                String
+  team                  Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  engineReliability     Float
+  gearboxReliability    Float
+  brakesReliability     Float
+  suspensionReliability Float
+  frontWingReliability  Float
+  rearWingReliability   Float
+}
+
+model RaceWeekend {
+  id        String @id @default(uuid())
+  seasonId  String
+  season    Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  trackName String
+  raceOrder Int
+  totalLaps Int
+  status    String @default("PRACTICE")
+
+  pitStopDuration      Float @default(22.0)
+  trackBaseDegradation Float @default(10.0)
+  cpuPoleTime          Float @default(0.0)
+
+  availableTires   String            @default("Ultrasoft, Supersoft, Soft")
+  testedTire       String            @default("Soft")
+  driversData      DriverRaceData[]
+  weatherForecasts WeatherForecast[]
+}
+
+model WeatherForecast {
+  id            String      @id @default(uuid())
+  raceWeekendId String
+  raceWeekend   RaceWeekend @relation(fields: [raceWeekendId], references: [id], onDelete: Cascade)
+  startLap      Int
+  endLap        Int
+  wetnessLevel  Int
+  weatherType   String // "DRY", "DRIZZLE", "LIGHT_RAIN", "HEAVY_RAIN"
+}
+
+model DriverRaceData {
+  id            String      @id @default(uuid())
+  raceWeekendId String
+  raceWeekend   RaceWeekend @relation(fields: [raceWeekendId], references: [id], onDelete: Cascade)
+  driverId      String
+  driver        Driver      @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  gridPosition Int   @default(1)
+  qualyTime    Float @default(0.0)
+
+  plannedStints PlannedStint[]
+
+  @@unique([raceWeekendId, driverId]) // NOVA LINHA AQUI
+}
+
+model PlannedStint {
+  id               String         @id @default(uuid())
+  driverRaceDataId String
+  driverRaceData   DriverRaceData @relation(fields: [driverRaceDataId], references: [id], onDelete: Cascade)
+  stintOrder       Int
+  tireType         String
+  startLap         Int
+  endLap           Int
+  fuelLoaded       Float
+}
